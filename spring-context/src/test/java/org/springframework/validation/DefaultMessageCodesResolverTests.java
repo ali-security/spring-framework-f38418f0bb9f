@@ -16,6 +16,8 @@
 
 package org.springframework.validation;
 
+import java.util.Collections;
+
 import org.junit.jupiter.api.Test;
 
 import org.springframework.beans.testfixture.beans.TestBean;
@@ -64,6 +66,52 @@ public class DefaultMessageCodesResolverTests {
 				"errorCode.a.b.c.d",
 				"errorCode.d",
 				"errorCode.org.springframework.beans.testfixture.beans.TestBean",
+				"errorCode");
+	}
+
+	@Test  // gh-37642
+	public void shouldResolveIndexedFieldMessageCodeWithMaxNumberOfKeys() throws Exception {
+		String[] codes = resolver.resolveMessageCodes("errorCode", "objectName", "a[0][1][2][3][4][5][6][7]", null);
+		assertThat(codes).containsExactly(
+				"errorCode.objectName.a[0][1][2][3][4][5][6][7]",
+				"errorCode.objectName.a[0][1][2][3][4][5][6]",
+				"errorCode.objectName.a[0][1][2][3][4][5]",
+				"errorCode.objectName.a[0][1][2][3][4]",
+				"errorCode.objectName.a[0][1][2][3]",
+				"errorCode.objectName.a[0][1][2]",
+				"errorCode.objectName.a[0][1]",
+				"errorCode.objectName.a[0]",
+				"errorCode.objectName.a",
+				"errorCode.a[0][1][2][3][4][5][6][7]",
+				"errorCode.a[0][1][2][3][4][5][6]",
+				"errorCode.a[0][1][2][3][4][5]",
+				"errorCode.a[0][1][2][3][4]",
+				"errorCode.a[0][1][2][3]",
+				"errorCode.a[0][1][2]",
+				"errorCode.a[0][1]",
+				"errorCode.a[0]",
+				"errorCode.a",
+				"errorCode");
+	}
+
+	@Test  // gh-37642
+	public void resolveMessageCodesLimitsIndexedVariants() throws Exception {
+		String field = "a" + String.join("", Collections.nCopies(1000, "[0]"));
+		String[] codes = resolver.resolveMessageCodes("errorCode", "objectName", field, null);
+		assertThat(codes).containsExactly(
+				"errorCode.objectName." + field,
+				"errorCode." + field,
+				"errorCode");
+	}
+
+	@Test  // gh-37642
+	public void resolveMessageCodesLimitsIndexedVariantsForNestedField() throws Exception {
+		String field = "a.b" + String.join("", Collections.nCopies(9, "[0]"));
+		String[] codes = resolver.resolveMessageCodes("errorCode", "objectName", field, null);
+		assertThat(codes).containsExactly(
+				"errorCode.objectName." + field,
+				"errorCode." + field,
+				"errorCode.b" + String.join("", Collections.nCopies(9, "[0]")),
 				"errorCode");
 	}
 
